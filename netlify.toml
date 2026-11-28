@@ -1,0 +1,23 @@
+# Static site + Netlify Functions (Stripe deposits)
+[build]
+  publish = "."
+  command = "npm install"
+  functions = "netlify/functions"
+
+# Pretty API paths for front end + customer app
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# Contact form is detected from contact.html (data-netlify / name="contact").
+# Submissions appear in Netlify → Forms after deploy.
+
+# ---------------------------------------------------------------------------
+# Environment variables — set these in Netlify UI (Site settings → Environment
+# variables). Do NOT put secret values in this file or any client-side code.
+#
+#   STRIPE_PUBLISHABLE_KEY   pk_test_... or pk_live_...  (safe for browser via stripe-config)
+#   STRIPE_SECRET_KEY        sk_test_... or sk_live_...  (server only)
+#   STRIPE_WEBHOOK_SECRET    whsec_...                   (webhook signature)
+# ---------------------------------------------------------------------------

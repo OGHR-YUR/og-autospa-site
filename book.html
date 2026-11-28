@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book a Mobile Detail | O.G. AutoSpa & Services, Salt Lake City</title>
   <meta name="description" content="Book mobile car detailing with O.G. AutoSpa & Services in Salt Lake City. Pick your package, vehicle size and time online.">
-  <link rel="canonical" href="https://REPLACE-WITH-YOUR-DOMAIN.com/book.html">
+  <link rel="canonical" href="https://ogautosspaservices.com/book.html">
   <meta name="theme-color" content="#0d0d0d">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <script src="https://js.stripe.com/v3/"></script>
   <script src="js/config.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
@@ -47,7 +48,7 @@
         <span class="eyebrow">Book a detail</span>
         <h1>Book online</h1>
         <p class="lead">Choose your package, vehicle size and time below. A <span data-config="deposit">50%</span> deposit holds your spot, and the balance is due when the job's done.</p>
-        <p class="mt-1"><a class="btn btn-ghost" data-link="book-newtab" href="contact.html">Open booking in a new tab</a></p>
+        <p class="mt-1 note">Accept the Terms below to unlock booking / checkout.</p>
       </div>
     </section>
 
@@ -56,13 +57,63 @@
     <section class="section light" aria-labelledby="book-title">
       <div class="wrap">
         <h2 id="book-title" class="sr-only">Booking calendar</h2>
-        <div id="booking-embed">
-          <div class="notice"><p><strong>Loading the booking calendar…</strong></p><p>If it doesn't appear, call or text <a href="tel:+13853468125">(385) 346-8125</a>.</p></div>
+
+        <form id="booking-terms-form" class="terms-accept" novalidate>
+          <label class="terms-accept__label" for="booking-terms">
+            <input id="booking-terms" name="booking-terms" type="checkbox" required>
+            <span>
+              I have read and agree to the
+              <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>.
+              I understand that O.G. AutoSpa is not responsible for any damage to my vehicle or belongings during or after service, and that I assume all risk.
+              I also understand that deposits are non-refundable; if I miss my date I may reschedule and the deposit carries over to a new date, but cancellations are not refunded.
+            </span>
+          </label>
+          <p id="booking-terms-status" class="form-status" role="status" aria-live="polite"></p>
+          <button id="booking-continue" class="btn btn-primary" type="submit">Continue to deposit checkout</button>
+        </form>
+
+        <div id="booking-embed" class="booking-embed is-locked" aria-hidden="true" hidden>
+          <div class="deposit-checkout" id="deposit-checkout">
+            <h2>Pay your deposit</h2>
+            <p class="lead">Deposits are non-refundable. Card payments are processed securely by Stripe.</p>
+            <form id="deposit-form" class="deposit-form" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="dep-service">Package</label>
+                  <select id="dep-service" name="service" required></select>
+                </div>
+                <div class="field">
+                  <label for="dep-size">Vehicle size</label>
+                  <select id="dep-size" name="size" required></select>
+                </div>
+                <div class="field">
+                  <label for="dep-name">Name <span class="req">*</span></label>
+                  <input id="dep-name" name="name" type="text" autocomplete="name" required>
+                </div>
+                <div class="field">
+                  <label for="dep-email">Email <span class="req">*</span></label>
+                  <input id="dep-email" name="email" type="email" autocomplete="email" required>
+                </div>
+                <div class="field full">
+                  <label for="dep-phone">Phone</label>
+                  <input id="dep-phone" name="phone" type="tel" autocomplete="tel">
+                </div>
+              </div>
+              <p class="deposit-amount" id="deposit-amount-label">Deposit due: –</p>
+              <div class="field full">
+                <span class="label-text">Card</span>
+                <div id="card-element" class="card-element"></div>
+                <p id="card-errors" class="form-status" role="alert"></p>
+              </div>
+              <button id="deposit-pay" class="btn btn-primary" type="submit">Pay deposit</button>
+              <p id="deposit-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
         </div>
-        <p class="note mt-1">Trouble with the calendar? <a data-link="book-newtab" href="contact.html">Open booking in a new tab</a>, or call or text <a data-link="tel" href="tel:+13853468125"><span data-config="phone">(385) 346-8125</span></a>.</p>
+        <p class="note mt-1">Accept the terms above first to unlock deposit checkout. Questions? Call or text <a data-link="tel" href="tel:+13853468125"><span data-config="phone">(385) 346-8125</span></a>.</p>
         <div class="grid grid-3 mt-2">
           <div class="card"><h3>Hours</h3><ul class="hours mb-0" data-hours></ul></div>
-          <div class="card"><h3>Policy</h3><p class="mb-0">Reschedule or cancel 24+ hours ahead with your confirmation link and the deposit moves with you. Under 24 hours, no-shows or no car access forfeit the deposit. Bad weather means a free reschedule.</p></div>
+          <div class="card"><h3>Policy</h3><p class="mb-0">Deposits are non-refundable. If you miss your date, you can reschedule and the deposit carries over to a new date you choose. Cancellations are not refunded. Bad weather means a free reschedule.</p></div>
           <div class="card"><h3>Be ready</h3><p class="mb-0">Parking for the van, a water spigot and outlet if you have them, and valuables out of the car. Jobs after 8 PM add <span data-config="after-hours-fee">$50</span>.</p></div>
         </div>
       </div>
@@ -93,6 +144,7 @@
             <li><a href="shop.html">Merch</a></li>
             <li><a href="index.html#faq">FAQ</a></li>
             <li><a href="contact.html">Contact & Quotes</a></li>
+            <li><a href="terms.html">Terms and Conditions</a></li>
           </ul>
         </div>
         <div>

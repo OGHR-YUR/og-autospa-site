@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contact & Quotes | O.G. AutoSpa & Services, Salt Lake City</title>
   <meta name="description" content="Call, text or email O.G. AutoSpa & Services for mobile detailing in Salt Lake City, or request a quote for ceramic coating, paint correction, tint and wraps.">
-  <link rel="canonical" href="https://REPLACE-WITH-YOUR-DOMAIN.com/contact.html">
+  <link rel="canonical" href="https://ogautosspaservices.com/contact.html">
   <meta name="theme-color" content="#0d0d0d">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -56,7 +56,11 @@
       <div class="wrap split split-wide">
         <div>
           <h2 id="contact-title">Send a message</h2>
-          <form id="contact-form" action="https://formspree.io/f/REPLACE-WITH-FORM-ID" method="POST" novalidate>
+          <form id="contact-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+            <input type="hidden" name="form-name" value="contact">
+            <p class="hp" aria-hidden="true">
+              <label>Don’t fill this out: <input type="text" name="bot-field" tabindex="-1" autocomplete="off"></label>
+            </p>
             <div class="form-grid">
               <div class="field"><label for="cf-name">Name <span class="req" aria-hidden="true">*</span></label><input id="cf-name" name="name" type="text" autocomplete="name" required></div>
               <div class="field"><label for="cf-phone">Phone <span class="req" aria-hidden="true">*</span></label><input id="cf-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></div>
