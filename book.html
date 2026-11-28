@@ -47,7 +47,7 @@
         <span class="eyebrow">Book a detail</span>
         <h1>Book online</h1>
         <p class="lead">Choose your package, vehicle size and time below. A <span data-config="deposit">50%</span> deposit holds your spot, and the balance is due when the job's done.</p>
-        <p class="mt-1"><a class="btn btn-ghost" data-link="book-newtab" href="contact.html">Open booking in a new tab</a></p>
+        <p class="mt-1 note">Accept the Terms below to unlock booking / checkout.</p>
       </div>
     </section>
 
@@ -56,10 +56,24 @@
     <section class="section light" aria-labelledby="book-title">
       <div class="wrap">
         <h2 id="book-title" class="sr-only">Booking calendar</h2>
-        <div id="booking-embed">
+
+        <form id="booking-terms-form" class="terms-accept" novalidate>
+          <label class="terms-accept__label" for="booking-terms">
+            <input id="booking-terms" name="booking-terms" type="checkbox" required>
+            <span>
+              I have read and agree to the
+              <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>.
+              I understand that O.G. AutoSpa is not responsible for any damage to my vehicle or belongings during or after service, and that I assume all risk.
+            </span>
+          </label>
+          <p id="booking-terms-status" class="form-status" role="status" aria-live="polite"></p>
+          <button id="booking-continue" class="btn btn-primary" type="submit">Continue to checkout</button>
+        </form>
+
+        <div id="booking-embed" class="booking-embed is-locked" aria-hidden="true" hidden>
           <div class="notice"><p><strong>Loading the booking calendar…</strong></p><p>If it doesn't appear, call or text <a href="tel:+13853468125">(385) 346-8125</a>.</p></div>
         </div>
-        <p class="note mt-1">Trouble with the calendar? <a data-link="book-newtab" href="contact.html">Open booking in a new tab</a>, or call or text <a data-link="tel" href="tel:+13853468125"><span data-config="phone">(385) 346-8125</span></a>.</p>
+        <p class="note mt-1">Trouble with the calendar? Accept the terms above first, then <a data-link="book-newtab" href="contact.html">open booking in a new tab</a>, or call or text <a data-link="tel" href="tel:+13853468125"><span data-config="phone">(385) 346-8125</span></a>.</p>
         <div class="grid grid-3 mt-2">
           <div class="card"><h3>Hours</h3><ul class="hours mb-0" data-hours></ul></div>
           <div class="card"><h3>Policy</h3><p class="mb-0">Reschedule or cancel 24+ hours ahead with your confirmation link and the deposit moves with you. Under 24 hours, no-shows or no car access forfeit the deposit. Bad weather means a free reschedule.</p></div>
@@ -93,6 +107,7 @@
             <li><a href="shop.html">Merch</a></li>
             <li><a href="index.html#faq">FAQ</a></li>
             <li><a href="contact.html">Contact & Quotes</a></li>
+            <li><a href="terms.html">Terms and Conditions</a></li>
           </ul>
         </div>
         <div>

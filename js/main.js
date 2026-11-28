@@ -198,9 +198,12 @@ function renderGallery() {
   `).join('');
 }
 
-function initBookingEmbed() {
-  const root = document.getElementById('booking-embed');
-  if (!root || !CONFIG.BOOKING_URL) return;
+function mountBookingIframe(root) {
+  if (!root) return;
+  if (!CONFIG.BOOKING_URL) {
+    root.innerHTML = `<div class="notice"><p><strong>Booking calendar is not configured yet.</strong></p><p>Call or text <a data-link="tel" href="tel:${CONFIG.PHONE_E164}">${CONFIG.PHONE}</a>.</p></div>`;
+    return;
+  }
 
   const iframe = document.createElement('iframe');
   iframe.src = CONFIG.BOOKING_URL;
@@ -212,6 +215,68 @@ function initBookingEmbed() {
   iframe.style.borderRadius = '24px';
   root.innerHTML = '';
   root.appendChild(iframe);
+}
+
+function initBookingEmbed() {
+  const root = document.getElementById('booking-embed');
+  if (!root) return;
+
+  const termsForm = document.getElementById('booking-terms-form');
+  const termsCheckbox = document.getElementById('booking-terms');
+  const termsStatus = document.getElementById('booking-terms-status');
+
+  // Pages without the terms gate (should not happen on book.html) load embed as before.
+  if (!termsForm || !termsCheckbox) {
+    mountBookingIframe(root);
+    return;
+  }
+
+  const unlockBooking = () => {
+    root.hidden = false;
+    root.classList.remove('is-locked');
+    root.setAttribute('aria-hidden', 'false');
+    mountBookingIframe(root);
+    termsForm.classList.add('is-accepted');
+    if (termsStatus) {
+      termsStatus.textContent = 'Thanks — booking / checkout is unlocked.';
+    }
+    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const blockIfUnchecked = (event) => {
+    if (termsCheckbox.checked) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    if (termsStatus) {
+      termsStatus.textContent = 'Please check the box to accept the Terms and Conditions before booking or checkout.';
+    }
+    termsCheckbox.focus();
+    return true;
+  };
+
+  termsForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!termsCheckbox.checkValidity() || !termsCheckbox.checked) {
+      if (termsStatus) {
+        termsStatus.textContent = 'Please check the box to accept the Terms and Conditions before booking or checkout.';
+      }
+      termsCheckbox.reportValidity();
+      termsCheckbox.focus();
+      return;
+    }
+    unlockBooking();
+  });
+
+  // Block "Book Now" / open-in-new-tab style links on this page until accepted.
+  document.querySelectorAll('[data-link="book"], [data-link="book-newtab"]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (termsCheckbox.checked && !root.classList.contains('is-locked')) return;
+      if (blockIfUnchecked(event)) return;
+      // Checked but not yet unlocked via Continue — unlock then allow default if external.
+      event.preventDefault();
+      unlockBooking();
+    });
+  });
 }
 
 function initContactForm() {
