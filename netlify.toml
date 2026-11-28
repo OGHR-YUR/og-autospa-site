@@ -1,0 +1,7 @@
+# Static site — no build step; publish the repo root.
+[build]
+  publish = "."
+  command = ""
+
+# Contact form is detected from contact.html (data-netlify / name="contact").
+# Submissions appear in Netlify → Forms after deploy.
