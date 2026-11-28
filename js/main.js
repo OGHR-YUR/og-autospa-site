@@ -229,17 +229,6 @@ function initContactForm() {
       return;
     }
 
-    if (!CONFIG.FORM_ENDPOINT) {
-      event.preventDefault();
-      const subject = encodeURIComponent('New message from O.G. AutoSpa website');
-      const body = encodeURIComponent(
-        `Name: ${form.elements.name?.value || ''}\nPhone: ${form.elements.phone?.value || ''}\nEmail: ${form.elements.email?.value || ''}\nCity: ${form.elements.city?.value || ''}\nVehicle: ${form.elements.vehicle?.value || ''}\nService: ${form.elements.service?.value || ''}\n\nMessage:\n${form.elements.message?.value || ''}`
-      );
-      window.location.href = `mailto:${CONFIG.EMAIL}?subject=${subject}&body=${body}`;
-      status.textContent = 'Your email app is opening. Please send the message there.';
-      return;
-    }
-
     status.textContent = 'Sending...';
   });
 }
