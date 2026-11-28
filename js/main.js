@@ -104,7 +104,7 @@ function renderFeaturedServices() {
         ${label}
         <h3>${service.name}</h3>
         <p class="muted">Starting at <strong>${money(sedan)}</strong></p>
-        <p class="mt-0">Sedan / Coupe from ${money(sedan)} • SUV from ${money(service.prices.suv)} • Large from ${money(service.prices.large)}</p>
+        <p class="mt-0">Sedan / Coupe starting at ${money(sedan)} • SUV starting at ${money(service.prices.suv)} • Large starting at ${money(service.prices.large)}</p>
         <a class="btn btn-ghost" href="services.html">View details</a>
       </article>
     `;
@@ -125,9 +125,9 @@ function renderPriceTable() {
     return `
       <tr>
         <td><strong>${service.name}</strong>${service.badge ? `<br><small>${service.badge}</small>` : ''}</td>
-        <td>${money(sedan)}<br><small class="with-tax">${money(totalSedan)}</small></td>
-        <td>${money(suv)}<br><small class="with-tax">${money(totalSuv)}</small></td>
-        <td>${money(large)}<br><small class="with-tax">${money(totalLarge)}</small></td>
+        <td>Starting at ${money(sedan)}<br><small class="with-tax">Starting at ${money(totalSedan)} with tax</small></td>
+        <td>Starting at ${money(suv)}<br><small class="with-tax">Starting at ${money(totalSuv)} with tax</small></td>
+        <td>Starting at ${money(large)}<br><small class="with-tax">Starting at ${money(totalLarge)} with tax</small></td>
       </tr>
     `;
   }).join('');
