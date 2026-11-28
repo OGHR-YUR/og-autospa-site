@@ -39,16 +39,26 @@ export function LoyaltyMeter() {
               key={reward.id}
               className={`loyalty-meter__marker${hit ? ' is-hit' : ''}`}
               style={{ left: `${left}%` }}
+              title={`${reward.name} · ${reward.cost} pts`}
             >
               <span className="loyalty-meter__tick" />
-              <span className="loyalty-meter__marker-label">
-                <span aria-hidden="true">{reward.icon}</span>
-                {reward.name}
-              </span>
             </div>
           )
         })}
       </div>
+
+      <ul className="loyalty-meter__legend">
+        {LOYALTY.rewards.map((reward) => {
+          const hit = progress.cyclePoints >= reward.cost
+          return (
+            <li key={reward.id} className={hit ? 'is-hit' : undefined}>
+              <span aria-hidden="true">{reward.icon}</span>
+              <span className="loyalty-meter__legend-name">{reward.name}</span>
+              <span className="loyalty-meter__legend-pts">{reward.cost} pts</span>
+            </li>
+          )
+        })}
+      </ul>
 
       {celebration && (
         <div className="celebrate" role="alertdialog" aria-modal="true" aria-labelledby="celebrate-title">

@@ -429,10 +429,72 @@ function initNav() {
   const button = document.querySelector('.nav-toggle');
   const nav = document.querySelector('.site-nav');
   if (!button || !nav) return;
+
   button.addEventListener('click', () => {
     const open = nav.classList.toggle('open');
     button.setAttribute('aria-expanded', String(open));
   });
+
+  const list = nav.querySelector(':scope > ul');
+  if (!list || nav.querySelector('.nav-scroll-wrap')) return;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'nav-scroll-wrap';
+
+  const scroll = document.createElement('div');
+  scroll.className = 'nav-scroll';
+  scroll.setAttribute('tabindex', '0');
+  scroll.setAttribute('role', 'region');
+  scroll.setAttribute('aria-label', 'Navigation tabs');
+
+  const prev = document.createElement('button');
+  prev.type = 'button';
+  prev.className = 'nav-arrow nav-arrow--prev';
+  prev.setAttribute('aria-label', 'Scroll tabs left');
+  prev.innerHTML = '<span aria-hidden="true">‹</span>';
+
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.className = 'nav-arrow nav-arrow--next';
+  next.setAttribute('aria-label', 'Scroll tabs right');
+  next.innerHTML = '<span aria-hidden="true">›</span>';
+
+  nav.insertBefore(wrap, list);
+  wrap.appendChild(prev);
+  wrap.appendChild(scroll);
+  wrap.appendChild(next);
+  scroll.appendChild(list);
+
+  const updateArrows = () => {
+    const maxScroll = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+    const atStart = scroll.scrollLeft <= 2;
+    const atEnd = scroll.scrollLeft >= maxScroll - 2;
+    const canScroll = maxScroll > 2;
+    wrap.classList.toggle('is-scrollable', canScroll);
+    prev.hidden = !canScroll || atStart;
+    next.hidden = !canScroll || atEnd;
+    prev.disabled = !canScroll || atStart;
+    next.disabled = !canScroll || atEnd;
+  };
+
+  const scrollByPage = (direction) => {
+    const amount = Math.max(160, Math.floor(scroll.clientWidth * 0.7));
+    scroll.scrollBy({ left: direction * amount, behavior: 'smooth' });
+  };
+
+  prev.addEventListener('click', () => scrollByPage(-1));
+  next.addEventListener('click', () => scrollByPage(1));
+  scroll.addEventListener('scroll', updateArrows, { passive: true });
+  window.addEventListener('resize', updateArrows);
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(updateArrows).observe(scroll);
+    new ResizeObserver(updateArrows).observe(list);
+  }
+
+  // Ensure overflow is measurable after layout / fonts
+  requestAnimationFrame(updateArrows);
+  window.setTimeout(updateArrows, 150);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
