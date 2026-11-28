@@ -754,6 +754,43 @@ textarea { min-height: 150px; resize: vertical; }
   display: none;
 }
 
+.deposit-checkout {
+  margin: 0 0 1.25rem;
+  padding: 1.25rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.deposit-checkout h2 {
+  margin-top: 0;
+}
+
+.deposit-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.deposit-amount {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.card-element {
+  margin-top: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.label-text {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
 .prose-terms {
   max-width: 48rem;
 }

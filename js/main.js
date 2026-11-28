@@ -198,23 +198,144 @@ function renderGallery() {
   `).join('');
 }
 
-function mountBookingIframe(root) {
-  if (!root) return;
-  if (!CONFIG.BOOKING_URL) {
-    root.innerHTML = `<div class="notice"><p><strong>Booking calendar is not configured yet.</strong></p><p>Call or text <a data-link="tel" href="tel:${CONFIG.PHONE_E164}">${CONFIG.PHONE}</a>.</p></div>`;
+const API_BASE = '/api';
+
+async function fetchStripePublishableKey() {
+  const res = await fetch(`${API_BASE}/stripe-config`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not load Stripe publishable key');
+  return data.publishableKey;
+}
+
+function depositCentsFor(serviceId, size) {
+  const service = CONFIG.SERVICES.find((s) => s.id === serviceId);
+  if (!service) return 0;
+  const base = service.prices[size];
+  const withTax = base * (1 + CONFIG.TAX_RATE);
+  return Math.round(withTax * CONFIG.DEPOSIT_PERCENT * 100);
+}
+
+async function initDepositCheckout() {
+  const form = document.getElementById('deposit-form');
+  if (!form || typeof Stripe === 'undefined') return;
+
+  const serviceSelect = document.getElementById('dep-service');
+  const sizeSelect = document.getElementById('dep-size');
+  const amountLabel = document.getElementById('deposit-amount-label');
+  const statusEl = document.getElementById('deposit-status');
+  const cardErrors = document.getElementById('card-errors');
+  const payBtn = document.getElementById('deposit-pay');
+
+  serviceSelect.innerHTML = CONFIG.SERVICES.map(
+    (s) => `<option value="${s.id}">${s.name}</option>`
+  ).join('');
+  sizeSelect.innerHTML = Object.entries(SIZE_TITLES)
+    .map(([key, label]) => `<option value="${key}">${label}</option>`)
+    .join('');
+
+  const updateAmount = () => {
+    const cents = depositCentsFor(serviceSelect.value, sizeSelect.value);
+    amountLabel.textContent = `Deposit due: ${money(cents / 100)} (non-refundable)`;
+  };
+  serviceSelect.addEventListener('change', updateAmount);
+  sizeSelect.addEventListener('change', updateAmount);
+  updateAmount();
+
+  let stripe;
+  let elements;
+  let card;
+
+  try {
+    const publishableKey = await fetchStripePublishableKey();
+    stripe = Stripe(publishableKey);
+    elements = stripe.elements();
+    card = elements.create('card', {
+      style: {
+        base: {
+          fontSize: '16px',
+          color: '#111111',
+          '::placeholder': { color: '#5e554f' },
+        },
+      },
+    });
+    card.mount('#card-element');
+    card.on('change', (event) => {
+      cardErrors.textContent = event.error ? event.error.message : '';
+    });
+  } catch (err) {
+    statusEl.textContent =
+      err.message ||
+      'Stripe is not configured yet. Add STRIPE_PUBLISHABLE_KEY and STRIPE_SECRET_KEY in Netlify.';
+    payBtn.disabled = true;
     return;
   }
 
-  const iframe = document.createElement('iframe');
-  iframe.src = CONFIG.BOOKING_URL;
-  iframe.title = 'Booking calendar';
-  iframe.loading = 'lazy';
-  iframe.style.width = '100%';
-  iframe.style.minHeight = '900px';
-  iframe.style.border = '0';
-  iframe.style.borderRadius = '24px';
-  root.innerHTML = '';
-  root.appendChild(iframe);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    cardErrors.textContent = '';
+    statusEl.textContent = '';
+
+    if (!form.reportValidity()) return;
+
+    const service = CONFIG.SERVICES.find((s) => s.id === serviceSelect.value);
+    const amountCents = depositCentsFor(serviceSelect.value, sizeSelect.value);
+    if (amountCents < 50) {
+      statusEl.textContent = 'Deposit amount is too small to charge.';
+      return;
+    }
+
+    payBtn.disabled = true;
+    statusEl.textContent = 'Creating secure payment…';
+
+    try {
+      const intentRes = await fetch(`${API_BASE}/create-payment-intent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amountCents,
+          currency: 'usd',
+          serviceId: service.id,
+          serviceName: service.name,
+          vehicleSize: sizeSelect.value,
+          customerName: document.getElementById('dep-name').value.trim(),
+          customerEmail: document.getElementById('dep-email').value.trim(),
+        }),
+      });
+      const intentData = await intentRes.json().catch(() => ({}));
+      if (!intentRes.ok) throw new Error(intentData.error || 'Could not create payment');
+
+      statusEl.textContent = 'Confirming card payment…';
+      const result = await stripe.confirmCardPayment(intentData.clientSecret, {
+        payment_method: {
+          card,
+          billing_details: {
+            name: document.getElementById('dep-name').value.trim(),
+            email: document.getElementById('dep-email').value.trim(),
+            phone: document.getElementById('dep-phone').value.trim() || undefined,
+          },
+        },
+      });
+
+      if (result.error) {
+        throw new Error(result.error.message);
+      }
+
+      if (result.paymentIntent && result.paymentIntent.status === 'succeeded') {
+        statusEl.textContent =
+          'Deposit paid — thank you! We will confirm your appointment by phone or email shortly.';
+        form.querySelectorAll('input, select, button').forEach((el) => {
+          if (el.id !== 'deposit-status') el.disabled = true;
+        });
+        card.update({ disabled: true });
+      } else {
+        statusEl.textContent = `Payment status: ${result.paymentIntent?.status || 'unknown'}.`;
+        payBtn.disabled = false;
+      }
+    } catch (err) {
+      statusEl.textContent = err.message || 'Payment failed. Please try again.';
+      payBtn.disabled = false;
+    }
+  });
 }
 
 function initBookingEmbed() {
@@ -225,20 +346,26 @@ function initBookingEmbed() {
   const termsCheckbox = document.getElementById('booking-terms');
   const termsStatus = document.getElementById('booking-terms-status');
 
-  // Pages without the terms gate (should not happen on book.html) load embed as before.
   if (!termsForm || !termsCheckbox) {
-    mountBookingIframe(root);
+    root.hidden = false;
+    root.classList.remove('is-locked');
+    initDepositCheckout();
     return;
   }
+
+  let checkoutReady = false;
 
   const unlockBooking = () => {
     root.hidden = false;
     root.classList.remove('is-locked');
     root.setAttribute('aria-hidden', 'false');
-    mountBookingIframe(root);
     termsForm.classList.add('is-accepted');
     if (termsStatus) {
-      termsStatus.textContent = 'Thanks — booking / checkout is unlocked.';
+      termsStatus.textContent = 'Thanks — deposit checkout is unlocked.';
+    }
+    if (!checkoutReady) {
+      checkoutReady = true;
+      initDepositCheckout();
     }
     root.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -248,7 +375,8 @@ function initBookingEmbed() {
     event.preventDefault();
     event.stopPropagation();
     if (termsStatus) {
-      termsStatus.textContent = 'Please check the box to accept the Terms and Conditions before booking or checkout.';
+      termsStatus.textContent =
+        'Please check the box to accept the Terms and Conditions before booking or checkout.';
     }
     termsCheckbox.focus();
     return true;
@@ -258,7 +386,8 @@ function initBookingEmbed() {
     event.preventDefault();
     if (!termsCheckbox.checkValidity() || !termsCheckbox.checked) {
       if (termsStatus) {
-        termsStatus.textContent = 'Please check the box to accept the Terms and Conditions before booking or checkout.';
+        termsStatus.textContent =
+          'Please check the box to accept the Terms and Conditions before booking or checkout.';
       }
       termsCheckbox.reportValidity();
       termsCheckbox.focus();
@@ -267,12 +396,10 @@ function initBookingEmbed() {
     unlockBooking();
   });
 
-  // Block "Book Now" / open-in-new-tab style links on this page until accepted.
   document.querySelectorAll('[data-link="book"], [data-link="book-newtab"]').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (termsCheckbox.checked && !root.classList.contains('is-locked')) return;
       if (blockIfUnchecked(event)) return;
-      // Checked but not yet unlocked via Continue — unlock then allow default if external.
       event.preventDefault();
       unlockBooking();
     });

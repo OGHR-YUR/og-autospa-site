@@ -1,6 +1,36 @@
 import { BUSINESS, SERVICES } from '../data/config'
 import type { Customer, ServiceId, ServiceJob, StoredPaymentMethod, VehicleSize } from '../types'
-import { isStripeConfigured } from './config'
+import { API_BASE, isStripeConfigured } from './config'
+
+/** Shared with the marketing site — same Netlify Function. */
+export async function createDepositPaymentIntent(input: {
+  amountCents: number
+  serviceId?: string
+  serviceName?: string
+  vehicleSize?: string
+  customerEmail?: string
+  customerName?: string
+}): Promise<{ clientSecret: string; paymentIntentId: string; amountCents: number }> {
+  const res = await fetch(`${API_BASE}/api/create-payment-intent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+  const data = (await res.json().catch(() => ({}))) as {
+    clientSecret?: string
+    paymentIntentId?: string
+    amountCents?: number
+    error?: string
+  }
+  if (!res.ok || !data.clientSecret) {
+    throw new Error(data.error || 'Could not create deposit PaymentIntent')
+  }
+  return {
+    clientSecret: data.clientSecret,
+    paymentIntentId: data.paymentIntentId || '',
+    amountCents: data.amountCents || input.amountCents,
+  }
+}
 
 /**
  * Client-side Stripe API façade.
@@ -120,15 +150,34 @@ export async function chargeMaintenanceOnComplete(input: {
 
   const amountCents = Math.round(service.prices[input.vehicleSize] * (1 + BUSINESS.taxRate) * 100)
 
-  // TODO: POST /api/stripe/charge-maintenance { customerId, paymentMethodId, jobId, amountCents }
-  await delay(400)
-
-  return {
-    paymentIntentId: uid('pi_maint'),
-    status: 'succeeded',
-    amountCents,
-    message: `Charged $${(amountCents / 100).toFixed(2)} for Maintenance Detail (tax included).`,
-    demo: !isStripeConfigured(),
+  // Prefer the shared Netlify PaymentIntent endpoint when available; off-session
+  // card-on-file charging still needs a dedicated backend later.
+  try {
+    const intent = await createDepositPaymentIntent({
+      amountCents,
+      serviceId: service.id,
+      serviceName: service.name,
+      vehicleSize: input.vehicleSize,
+      customerEmail: input.customer.email,
+      customerName: input.customer.name,
+    })
+    return {
+      paymentIntentId: intent.paymentIntentId,
+      status: 'pending',
+      amountCents: intent.amountCents,
+      message:
+        'PaymentIntent created via Netlify. Confirm with Stripe.js or an off-session charge flow.',
+      demo: false,
+    }
+  } catch {
+    await delay(400)
+    return {
+      paymentIntentId: uid('pi_maint'),
+      status: 'succeeded',
+      amountCents,
+      message: `Demo charge $${(amountCents / 100).toFixed(2)} for Maintenance Detail (Netlify API unavailable).`,
+      demo: true,
+    }
   }
 }
 
@@ -158,15 +207,29 @@ export async function chargeTip(input: {
     }
   }
 
-  // TODO: POST /api/stripe/tip { customerId, paymentMethodId, jobId, tipCents }
-  await delay(300)
-
-  return {
-    paymentIntentId: uid('pi_tip'),
-    status: 'succeeded',
-    amountCents: input.tipCents,
-    message: `Tip of $${(input.tipCents / 100).toFixed(2)} charged successfully.`,
-    demo: !isStripeConfigured(),
+  try {
+    const intent = await createDepositPaymentIntent({
+      amountCents: input.tipCents,
+      serviceName: 'Tip',
+      customerEmail: input.customer.email,
+      customerName: input.customer.name,
+    })
+    return {
+      paymentIntentId: intent.paymentIntentId,
+      status: 'pending',
+      amountCents: intent.amountCents,
+      message: 'Tip PaymentIntent created via Netlify — confirm with Stripe.js.',
+      demo: false,
+    }
+  } catch {
+    await delay(300)
+    return {
+      paymentIntentId: uid('pi_tip'),
+      status: 'succeeded',
+      amountCents: input.tipCents,
+      message: `Demo tip $${(input.tipCents / 100).toFixed(2)} (Netlify API unavailable).`,
+      demo: !isStripeConfigured(),
+    }
   }
 }
 

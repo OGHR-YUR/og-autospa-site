@@ -10,6 +10,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <script src="https://js.stripe.com/v3/"></script>
   <script src="js/config.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
@@ -68,13 +69,48 @@
             </span>
           </label>
           <p id="booking-terms-status" class="form-status" role="status" aria-live="polite"></p>
-          <button id="booking-continue" class="btn btn-primary" type="submit">Continue to checkout</button>
+          <button id="booking-continue" class="btn btn-primary" type="submit">Continue to deposit checkout</button>
         </form>
 
         <div id="booking-embed" class="booking-embed is-locked" aria-hidden="true" hidden>
-          <div class="notice"><p><strong>Loading the booking calendar…</strong></p><p>If it doesn't appear, call or text <a href="tel:+13853468125">(385) 346-8125</a>.</p></div>
+          <div class="deposit-checkout" id="deposit-checkout">
+            <h2>Pay your deposit</h2>
+            <p class="lead">Deposits are non-refundable. Card payments are processed securely by Stripe.</p>
+            <form id="deposit-form" class="deposit-form" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="dep-service">Package</label>
+                  <select id="dep-service" name="service" required></select>
+                </div>
+                <div class="field">
+                  <label for="dep-size">Vehicle size</label>
+                  <select id="dep-size" name="size" required></select>
+                </div>
+                <div class="field">
+                  <label for="dep-name">Name <span class="req">*</span></label>
+                  <input id="dep-name" name="name" type="text" autocomplete="name" required>
+                </div>
+                <div class="field">
+                  <label for="dep-email">Email <span class="req">*</span></label>
+                  <input id="dep-email" name="email" type="email" autocomplete="email" required>
+                </div>
+                <div class="field full">
+                  <label for="dep-phone">Phone</label>
+                  <input id="dep-phone" name="phone" type="tel" autocomplete="tel">
+                </div>
+              </div>
+              <p class="deposit-amount" id="deposit-amount-label">Deposit due: –</p>
+              <div class="field full">
+                <span class="label-text">Card</span>
+                <div id="card-element" class="card-element"></div>
+                <p id="card-errors" class="form-status" role="alert"></p>
+              </div>
+              <button id="deposit-pay" class="btn btn-primary" type="submit">Pay deposit</button>
+              <p id="deposit-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
         </div>
-        <p class="note mt-1">Trouble with the calendar? Accept the terms above first, then <a data-link="book-newtab" href="contact.html">open booking in a new tab</a>, or call or text <a data-link="tel" href="tel:+13853468125"><span data-config="phone">(385) 346-8125</span></a>.</p>
+        <p class="note mt-1">Accept the terms above first to unlock deposit checkout. Questions? Call or text <a data-link="tel" href="tel:+13853468125"><span data-config="phone">(385) 346-8125</span></a>.</p>
         <div class="grid grid-3 mt-2">
           <div class="card"><h3>Hours</h3><ul class="hours mb-0" data-hours></ul></div>
           <div class="card"><h3>Policy</h3><p class="mb-0">Deposits are non-refundable. If you miss your date, you can reschedule and the deposit carries over to a new date you choose. Cancellations are not refunded. Bad weather means a free reschedule.</p></div>

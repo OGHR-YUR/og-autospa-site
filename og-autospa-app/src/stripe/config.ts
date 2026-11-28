@@ -1,24 +1,47 @@
 import { loadStripe, type Stripe } from '@stripe/stripe-js'
 
 /**
- * Publishable key only — secret key stays on the server.
- * Set VITE_STRIPE_PUBLISHABLE_KEY in `.env` (see `.env.example`).
+ * Prefer Netlify-hosted publishable key (same site Functions).
+ * Fallback: VITE_STRIPE_PUBLISHABLE_KEY for local/dev only (never put sk_ here).
  */
-export const STRIPE_PUBLISHABLE_KEY =
-  import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim() || 'pk_test_replace_me'
+export const API_BASE =
+  (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ||
+  (typeof window !== 'undefined' ? '' : '')
 
-/** True when a real-looking publishable key is configured. */
-export function isStripeConfigured(): boolean {
-  return STRIPE_PUBLISHABLE_KEY.startsWith('pk_') && !STRIPE_PUBLISHABLE_KEY.includes('replace')
+let cachedPublishableKey: string | null = null
+let stripePromise: Promise<Stripe | null> | null = null
+
+export async function fetchPublishableKey(): Promise<string> {
+  if (cachedPublishableKey) return cachedPublishableKey
+
+  const fromEnv = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim()
+  if (fromEnv && fromEnv.startsWith('pk_') && !fromEnv.includes('replace')) {
+    cachedPublishableKey = fromEnv
+    return fromEnv
+  }
+
+  const res = await fetch(`${API_BASE}/api/stripe-config`)
+  const data = (await res.json().catch(() => ({}))) as { publishableKey?: string; error?: string }
+  if (!res.ok || !data.publishableKey) {
+    throw new Error(data.error || 'STRIPE_PUBLISHABLE_KEY is not available from /api/stripe-config')
+  }
+  cachedPublishableKey = data.publishableKey
+  return data.publishableKey
 }
 
-let stripePromise: Promise<Stripe | null> | null = null
+export function isStripeConfigured(): boolean {
+  const fromEnv = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim() || ''
+  return (
+    Boolean(cachedPublishableKey) ||
+    (fromEnv.startsWith('pk_') && !fromEnv.includes('replace'))
+  )
+}
 
 export function getStripe(): Promise<Stripe | null> {
   if (!stripePromise) {
-    stripePromise = isStripeConfigured()
-      ? loadStripe(STRIPE_PUBLISHABLE_KEY)
-      : Promise.resolve(null)
+    stripePromise = fetchPublishableKey()
+      .then((key) => loadStripe(key))
+      .catch(() => null)
   }
   return stripePromise
 }

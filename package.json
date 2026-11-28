@@ -1,0 +1,8 @@
+{
+  "name": "og-autospa-site",
+  "private": true,
+  "description": "O.G. AutoSpa static site + Netlify Functions for Stripe deposits",
+  "dependencies": {
+    "stripe": "^17.7.0"
+  }
+}
